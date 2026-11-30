@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find /linux_shared/schwartzdaniel.com -maxdepth 4 | head -200)",
+      "Read(//linux_shared/schwartzdaniel.com/**)"
+    ]
+  }
+}

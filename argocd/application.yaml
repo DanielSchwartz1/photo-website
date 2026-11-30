@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: photo-website
+  namespace: argocd
+  annotations:
+    argocd-image-updater.argoproj.io/image-list: website=harbor.schwartzdaniel.de/private/photo-website:dev
+    argocd-image-updater.argoproj.io/website.helm.image-name: image.repository
+    argocd-image-updater.argoproj.io/website.helm.image-tag: image.tag
+    argocd-image-updater.argoproj.io/write-back-method: argocd
+    argocd-image-updater.argoproj.io/website.update-strategy: digest
+    argocd-image-updater.argoproj.io/pull-policy: Always
+
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DanielSchwartz1/photo-website.git
+    targetRevision: HEAD
+    path: helm-chart
+    helm:
+      valueFiles:
+        - values.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: portfolio-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

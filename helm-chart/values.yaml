@@ -1,0 +1,23 @@
+fullname: photo-website
+replicaCount: 1
+image:
+  repository: harbor.schwartzdaniel.de/private/photo-website
+  tag: dev
+  pullPolicy: Always
+
+imagePullSecrets:
+  - name: harbor-pull-secret
+
+service:
+  type: ClusterIP
+  port: 80
+
+probes:
+  liveness:
+    path: /
+    initialDelaySeconds: 5
+    periodSeconds: 60
+  readiness:
+    path: /
+    initialDelaySeconds: 5
+    periodSeconds: 60

@@ -1,0 +1,11 @@
+# Real photos and their metadata are private — they live only in a
+# separate Forgejo repo and get merged in during the Forgejo build.
+# Never commit them here.
+app/images/*
+!app/images/.gitkeep
+app/archive/*
+!app/archive/.gitkeep
+
+# Local rollback snapshots (see .rollback/) are a personal safety net,
+# not part of the project history.
+.rollback/
