@@ -110,7 +110,7 @@ a {
 }
 
 .site-title {
-  font-size: 14px;
+  font-size: 18px;
   letter-spacing: 0.04em;
   text-transform: lowercase;
   font-weight: 500;
@@ -118,11 +118,11 @@ a {
 
 .site-header nav {
   display: flex;
-  gap: 20px;
+  gap: 28px;
 }
 
 .site-header nav a {
-  font-size: 13px;
+  font-size: 16px;
   letter-spacing: 0.03em;
   text-transform: lowercase;
   color: var(--muted);
@@ -154,7 +154,7 @@ a {
 }
 
 .site-footer a {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.03em;
   text-transform: lowercase;
   color: var(--muted);
@@ -173,6 +173,7 @@ a {
   z-index: 1;
   width: 100%;
   height: 100vh;
+  height: 100svh; /* mobile: excludes the browser's address bar */
   display: flex;
   align-items: center;
   overflow-x: scroll;
@@ -279,6 +280,7 @@ a {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -328,6 +330,7 @@ a {
   position: relative;
   z-index: 1;
   min-height: 100vh;
+  min-height: 100svh;
   max-width: 640px;
   margin: 0 auto;
   padding: 120px 24px 70px;
@@ -413,5 +416,96 @@ a {
 
   .archive-photo:hover img {
     filter: sepia(0.15) contrast(1) brightness(1) saturate(0.95);
+  }
+}
+
+/* Touch devices — there is no hover, so captions are always visible
+   instead of never being seen. */
+
+@media (hover: none) {
+  .photo-caption {
+    opacity: 1;
+    padding: 18px 10px 8px;
+  }
+}
+
+/* Phones */
+
+@media (max-width: 640px) {
+  .site-header {
+    padding: 0 16px;
+  }
+
+  .site-title {
+    font-size: 16px;
+  }
+
+  .site-header nav {
+    gap: 18px;
+  }
+
+  /* Bigger tap targets without changing the look */
+  .site-header nav a,
+  .site-footer a {
+    padding: 10px 0;
+  }
+
+  .site-footer {
+    padding: 4px 0;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom));
+  }
+
+  /* Carousel: don't fill the whole screen with empty space around small
+     photos — size to the photos, so the archive peeks in below. */
+  .gallery {
+    height: auto;
+    padding: calc(var(--header-h) + 24px) 0 24px;
+  }
+
+  .gallery-set {
+    gap: 14px;
+    padding: 0 5vw;
+  }
+
+  /* A landscape photo at 64vw tall is ~96vw wide: one photo fills the
+     screen, with the next one peeking in. */
+  .photo {
+    height: min(55svh, 64vw);
+  }
+
+  .archive-section {
+    padding: 24px 16px 90px;
+  }
+
+  .archive-grid {
+    gap: 14px 10px;
+  }
+
+  .archive-photo {
+    height: 96px;
+    padding: 5px 5px 14px;
+  }
+
+  .empty-state {
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Small blobs vanish under a 90px blur on a narrow screen — make them
+     relative to the larger screen side and blur less (cheaper on GPUs). */
+  .bg-decor .blob {
+    filter: blur(50px);
+  }
+
+  .blob-1 { width: 70vmax; height: 70vmax; }
+  .blob-2 { width: 60vmax; height: 60vmax; }
+  .blob-3 { width: 45vmax; height: 45vmax; left: 30%; }
+
+  .contact {
+    padding: 100px 20px 80px;
+  }
+
+  .legal {
+    padding: 96px 18px 80px;
   }
 }

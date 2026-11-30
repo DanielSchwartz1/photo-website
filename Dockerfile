@@ -3,21 +3,26 @@ RUN apk add --no-cache imagemagick
 COPY ./app /work
 
 # Carousel photos are shown large (up to ~58vh, plus hover zoom) — cap long
-# edge at 2400px. Archive thumbnails are tiny — cap at 900px. `>` means only
-# shrink, never upscale. `-auto-orient` bakes in EXIF rotation before
-# `-strip` removes all metadata (also drops any embedded GPS/location data).
+# edge at 2400px. Archive thumbnails are tiny (130px, 1.8x on hover, 2x on
+# retina) — cap at 600px. `>` means only shrink, never upscale.
+# `-auto-orient` bakes in EXIF rotation before `-strip` removes all metadata
+# (also drops any embedded GPS/location data). `-sampling-factor 4:2:0`
+# halves colour resolution (invisible in photos, ~10-20% smaller) and
+# `-interlace Plane` makes progressive JPEGs that render blurry-to-sharp.
 RUN cd /work/images && for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
-          mogrify -auto-orient -strip -resize '2400x2400>' -quality 82 "$f" ;; \
+          mogrify -auto-orient -strip -resize '2400x2400>' -quality 82 \
+                  -sampling-factor 4:2:0 -interlace Plane "$f" ;; \
       esac; \
     done
 RUN cd /work/archive && for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
-          mogrify -auto-orient -strip -resize '900x900>' -quality 80 "$f" ;; \
+          mogrify -auto-orient -strip -resize '600x600>' -quality 80 \
+                  -sampling-factor 4:2:0 -interlace Plane "$f" ;; \
       esac; \
     done
 
