@@ -109,7 +109,10 @@ async function initArchive() {
   }
 
   if (!Array.isArray(files) || files.length === 0) {
-    grid.innerHTML = '<p class="empty-state">No archive photos yet — drop images into <code>app/archive/</code> and rebuild.</p>';
+    // No archive photos: hide the whole section (heading included) so
+    // visitors never see an empty "from the archive" block.
+    const section = grid.closest('.archive-section');
+    if (section) section.hidden = true;
     return;
   }
 
