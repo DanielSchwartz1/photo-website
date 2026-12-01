@@ -1,8 +1,11 @@
 FROM alpine:3.20 AS optimize
 # Alpine ships ImageMagick's JPEG support as a separate package — without
 # imagemagick-jpeg, every .jpg fails with "no decode delegate".
-RUN apk add --no-cache imagemagick imagemagick-jpeg
+RUN apk add --no-cache imagemagick imagemagick-jpeg exiftool
 COPY ./app /work
+
+# Name written into every photo's copyright/author metadata (see below).
+ARG PHOTO_AUTHOR="Daniel Schwartz"
 
 # Carousel photos are shown large (up to ~58vh, plus hover zoom) — cap long
 # edge at 2400px. Archive thumbnails are tiny (130px, 1.8x on hover, 2x on
@@ -34,6 +37,25 @@ RUN cd /work/archive && for f in *; do \
                   -sampling-factor 4:2:0 -interlace Plane "$f" || exit 1; \
           echo "archive/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
       esac; \
+    done
+
+# `-strip` above removed everything (GPS, camera, Lightroom data) — write
+# back only author + copyright, in both EXIF and XMP so every viewer and
+# image search tool finds it. A downloaded file still carries your name.
+RUN for dir in /work/images /work/archive; do \
+      for f in "$dir"/*; do \
+        [ -f "$f" ] || continue; \
+        case "$f" in \
+          *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
+            exiftool -q -overwrite_original \
+              -EXIF:Artist="$PHOTO_AUTHOR" \
+              -EXIF:Copyright="Copyright (c) $PHOTO_AUTHOR. All rights reserved." \
+              -XMP-dc:Creator="$PHOTO_AUTHOR" \
+              -XMP-dc:Rights="© $PHOTO_AUTHOR. All rights reserved." \
+              -XMP-xmpRights:Marked=True \
+              "$f" || exit 1 ;; \
+        esac; \
+      done; \
     done
 
 FROM nginx:alpine
