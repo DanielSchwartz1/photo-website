@@ -26,6 +26,7 @@ function buildPhoto(file, caption) {
 async function initCarousel() {
   const gallery = document.getElementById('gallery');
   const template = document.getElementById('gallery-template');
+  if (!gallery || !template) return; // not on the main page
 
   let files = [];
   try {

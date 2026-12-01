@@ -317,6 +317,22 @@ a {
   letter-spacing: 0.04em;
   text-transform: lowercase;
   backdrop-filter: blur(4px);
+  overflow: hidden;
+}
+
+/* Dashed outline is only for the empty placeholder */
+.about-photo:has(img) {
+  border: none;
+}
+
+.about-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* crops any photo shape to fill the circle */
+  display: block;
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .contact p {

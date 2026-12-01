@@ -5,6 +5,8 @@ app/images/*
 !app/images/.gitkeep
 app/archive/*
 !app/archive/.gitkeep
+app/about/*
+!app/about/.gitkeep
 .claude/
 
 # Local rollback snapshots (see .rollback/) are a personal safety net,

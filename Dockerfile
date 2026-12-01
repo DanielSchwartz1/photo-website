@@ -38,11 +38,23 @@ RUN cd /work/archive && for f in *; do \
           echo "archive/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
       esac; \
     done
+# Contact-page portrait: shown as a 140px circle (280px on retina) — 600px
+# is plenty. Folder may hold only .gitkeep if no portrait was provided.
+RUN mkdir -p /work/about && cd /work/about && rm -f .gitkeep && for f in *; do \
+      [ -f "$f" ] || continue; \
+      case "$f" in \
+        *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
+          before=$(du -k "$f" | cut -f1); \
+          mogrify -auto-orient -strip -resize '600x600>' -quality 82 \
+                  -sampling-factor 4:2:0 -interlace Plane "$f" || exit 1; \
+          echo "about/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
+      esac; \
+    done
 
 # `-strip` above removed everything (GPS, camera, Lightroom data) — write
 # back only author + copyright, in both EXIF and XMP so every viewer and
 # image search tool finds it. A downloaded file still carries your name.
-RUN for dir in /work/images /work/archive; do \
+RUN for dir in /work/images /work/archive /work/about; do \
       for f in "$dir"/*; do \
         [ -f "$f" ] || continue; \
         case "$f" in \
