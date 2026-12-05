@@ -8,7 +8,19 @@ function escapeHtml(str) {
   }[c]));
 }
 
-function buildPhoto(file, caption) {
+// Above this caption-area brightness (0 = black, 1 = white, measured at
+// build time into images/tones.json), white text becomes hard to read.
+const BRIGHT_THRESHOLD = 0.6;
+
+// Dark caption text? A manual "text": "dark" | "light" in captions.json
+// always wins; otherwise use the measured brightness. Default: light text.
+function wantsDarkText(caption, tone) {
+  if (caption && caption.text === 'dark') return true;
+  if (caption && caption.text === 'light') return false;
+  return typeof tone === 'number' && tone > BRIGHT_THRESHOLD;
+}
+
+function buildPhoto(file, caption, tone) {
   const alt = caption && caption.headline ? escapeHtml(caption.headline) : '';
   let captionHtml = '';
   if (caption && (caption.headline || caption.location)) {
@@ -18,7 +30,8 @@ function buildPhoto(file, caption) {
     const location = caption.location
       ? `<span class="location">${escapeHtml(caption.location)}</span>`
       : '';
-    captionHtml = `<div class="photo-caption">${headline}${location}</div>`;
+    const toneClass = wantsDarkText(caption, tone) ? ' dark-text' : '';
+    captionHtml = `<div class="photo-caption${toneClass}">${headline}${location}</div>`;
   }
   return `<div class="photo"><div class="photo-inner"><img src="images/${file}" loading="lazy" alt="${alt}">${captionHtml}</div></div>`;
 }
@@ -41,7 +54,9 @@ async function initCarousel() {
     return;
   }
 
-  // Optional, hand-maintained: images/captions.json — { "file.jpg": { "headline": "...", "location": "..." } }
+  // Optional, hand-maintained: images/captions.json —
+  // { "file.jpg": { "headline": "...", "location": "...", "text": "dark" } }
+  // ("text" is an optional override of the automatic caption colour)
   let captions = {};
   try {
     const res = await fetch('images/captions.json', { cache: 'no-store' });
@@ -50,7 +65,16 @@ async function initCarousel() {
     captions = {};
   }
 
-  template.innerHTML = files.map((f) => buildPhoto(f, captions[f])).join('');
+  // Generated at build time by the Dockerfile; missing locally = white text.
+  let tones = {};
+  try {
+    const res = await fetch('images/tones.json', { cache: 'no-store' });
+    if (res.ok) tones = await res.json();
+  } catch (err) {
+    tones = {};
+  }
+
+  template.innerHTML = files.map((f) => buildPhoto(f, captions[f], tones[f])).join('');
 
   const before = template.cloneNode(true);
   const after = template.cloneNode(true);

@@ -263,6 +263,19 @@ a {
   margin-top: 2px;
 }
 
+/* Bright photo behind the caption: dark text on a soft light fade instead */
+.photo-caption.dark-text {
+  background: linear-gradient(to top, rgba(250, 248, 245, 0.85), rgba(250, 248, 245, 0));
+}
+
+.photo-caption.dark-text .headline {
+  color: var(--text);
+}
+
+.photo-caption.dark-text .location {
+  color: rgba(23, 22, 20, 0.72);
+}
+
 @media (hover: hover) {
   .photo:hover .photo-inner {
     transform: scale(1.35) translateY(-1%);

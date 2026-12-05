@@ -28,6 +28,20 @@ RUN cd /work/images && for f in *; do \
           echo "images/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
       esac; \
     done
+# Caption contrast: measure the average brightness (0 = black, 1 = white) of
+# the bottom-left strip where the hover caption sits, and write it to
+# images/tones.json — app.js switches to dark caption text on bright photos.
+RUN cd /work/images && { printf '{'; first=1; for f in *; do \
+      [ -f "$f" ] || continue; \
+      case "$f" in \
+        *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
+          v=$(magick "$f" -gravity SouthWest -crop 60%x15%+0+0 +repage \
+                -colorspace Gray -format '%[fx:mean]' info:) || exit 1; \
+          if [ "$first" = 1 ]; then first=0; else printf ','; fi; \
+          printf '"%s":%s' "$f" "$v"; \
+          echo "images/$f: caption-area brightness $v" >&2 ;; \
+      esac; \
+    done; printf '}'; } > tones.json
 RUN cd /work/archive && for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
@@ -77,7 +91,7 @@ RUN for dir in images archive; do \
       rm -f .gitkeep && \
       { printf '['; first=1; for f in *; do \
           [ -f "$f" ] || continue; \
-          case "$f" in images.json|captions.json) continue ;; esac; \
+          case "$f" in images.json|captions.json|tones.json) continue ;; esac; \
           if [ "$first" = 1 ]; then first=0; else printf ','; fi; \
           printf '"%s"' "$f"; \
         done; printf ']'; } > images.json && \
