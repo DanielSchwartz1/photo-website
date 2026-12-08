@@ -59,7 +59,7 @@ RUN for f in *; do \
     done
 
 # Contact-page portrait: shown as a 140px circle (280px on retina) — 600px
-# is plenty. WORKDIR creates the folder if no portrait was provided.
+# is plenty. The folder is created automatically if no portrait exists.
 WORKDIR /work/about
 RUN for f in *; do \
       [ -f "$f" ] || continue; \
