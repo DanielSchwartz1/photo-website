@@ -5,7 +5,8 @@ RUN apk add --no-cache imagemagick imagemagick-jpeg exiftool
 COPY ./app /work
 
 # Name written into every photo's copyright/author metadata (see below).
-ARG PHOTO_AUTHOR="Daniel Schwartz"
+# Not a secret — just a build-time setting for this throwaway stage.
+ARG COPYRIGHT_NAME="Daniel Schwartz"
 
 # Carousel photos are shown large (up to ~58vh, plus hover zoom) — cap long
 # edge at 2400px. Archive thumbnails are tiny (130px, 1.8x on hover, 2x on
@@ -18,7 +19,8 @@ ARG PHOTO_AUTHOR="Daniel Schwartz"
 # `|| exit 1` makes the build fail loudly if any photo can't be processed
 # (a plain for-loop would only report the last file's result), and each
 # file's before/after size is printed to the build log.
-RUN cd /work/images && for f in *; do \
+WORKDIR /work/images
+RUN for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
@@ -28,10 +30,11 @@ RUN cd /work/images && for f in *; do \
           echo "images/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
       esac; \
     done
+
 # Caption contrast: measure the average brightness (0 = black, 1 = white) of
 # the bottom-left strip where the hover caption sits, and write it to
 # images/tones.json — app.js switches to dark caption text on bright photos.
-RUN cd /work/images && { printf '{'; first=1; for f in *; do \
+RUN { printf '{'; first=1; for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
@@ -42,7 +45,9 @@ RUN cd /work/images && { printf '{'; first=1; for f in *; do \
           echo "images/$f: caption-area brightness $v" >&2 ;; \
       esac; \
     done; printf '}'; } > tones.json
-RUN cd /work/archive && for f in *; do \
+
+WORKDIR /work/archive
+RUN for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
@@ -52,9 +57,11 @@ RUN cd /work/archive && for f in *; do \
           echo "archive/$f: ${before}KB -> $(du -k "$f" | cut -f1)KB" ;; \
       esac; \
     done
+
 # Contact-page portrait: shown as a 140px circle (280px on retina) — 600px
-# is plenty. Folder may hold only .gitkeep if no portrait was provided.
-RUN mkdir -p /work/about && cd /work/about && rm -f .gitkeep && for f in *; do \
+# is plenty. WORKDIR creates the folder if no portrait was provided.
+WORKDIR /work/about
+RUN for f in *; do \
       [ -f "$f" ] || continue; \
       case "$f" in \
         *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
@@ -68,34 +75,42 @@ RUN mkdir -p /work/about && cd /work/about && rm -f .gitkeep && for f in *; do \
 # `-strip` above removed everything (GPS, camera, Lightroom data) — write
 # back only author + copyright, in both EXIF and XMP so every viewer and
 # image search tool finds it. A downloaded file still carries your name.
-RUN for dir in /work/images /work/archive /work/about; do \
+WORKDIR /work
+RUN for dir in images archive about; do \
       for f in "$dir"/*; do \
         [ -f "$f" ] || continue; \
         case "$f" in \
           *.jpg|*.jpeg|*.JPG|*.JPEG|*.png|*.PNG) \
             exiftool -q -overwrite_original \
-              -EXIF:Artist="$PHOTO_AUTHOR" \
-              -EXIF:Copyright="Copyright (c) $PHOTO_AUTHOR. All rights reserved." \
-              -XMP-dc:Creator="$PHOTO_AUTHOR" \
-              -XMP-dc:Rights="© $PHOTO_AUTHOR. All rights reserved." \
+              -EXIF:Artist="$COPYRIGHT_NAME" \
+              -EXIF:Copyright="Copyright (c) $COPYRIGHT_NAME. All rights reserved." \
+              -XMP-dc:Creator="$COPYRIGHT_NAME" \
+              -XMP-dc:Rights="© $COPYRIGHT_NAME. All rights reserved." \
               -XMP-xmpRights:Marked=True \
               "$f" || exit 1 ;; \
         esac; \
       done; \
     done
 
-FROM nginx:alpine
-COPY --from=optimize /work /usr/share/nginx/html
-RUN for dir in images archive; do \
-      cd "/usr/share/nginx/html/$dir" && \
-      rm -f .gitkeep && \
-      { printf '['; first=1; for f in *; do \
+# Photo manifests (images/images.json, archive/images.json) — the list of
+# files app.js loads. Built here (as root) so the final image needs no RUN.
+RUN for dir in images archive about; do \
+      rm -f "$dir/.gitkeep"; \
+    done; \
+    for dir in images archive; do \
+      { printf '['; first=1; for f in "$dir"/*; do \
           [ -f "$f" ] || continue; \
-          case "$f" in images.json|captions.json|tones.json) continue ;; esac; \
+          name="${f#"$dir"/}"; \
+          case "$name" in images.json|captions.json|tones.json) continue ;; esac; \
           if [ "$first" = 1 ]; then first=0; else printf ','; fi; \
-          printf '"%s"' "$f"; \
-        done; printf ']'; } > images.json && \
-      cd /usr/share/nginx/html; \
+          printf '"%s"' "$name"; \
+        done; printf ']'; } > "$dir/images.json"; \
     done
-EXPOSE 80
+
+# Unprivileged nginx: runs as user 101 (not root) and listens on 8080,
+# since non-root processes can't bind ports below 1024.
+FROM nginxinc/nginx-unprivileged:alpine
+COPY --from=optimize /work /usr/share/nginx/html
+USER 101
+EXPOSE 8080
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,11 +1,18 @@
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  }[c]));
+// All markup is built with DOM methods (createElement / textContent /
+// setAttribute) — never innerHTML — so file names and caption text are
+// always treated as plain text, never as HTML (no XSS possible).
+function el(tag, className) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  return node;
+}
+
+function buildImg(folder, file, alt) {
+  const img = el('img');
+  img.src = `${folder}/${encodeURIComponent(file)}`;
+  img.loading = 'lazy';
+  img.alt = alt || '';
+  return img;
 }
 
 // Above this caption-area brightness (0 = black, 1 = white, measured at
@@ -21,19 +28,28 @@ function wantsDarkText(caption, tone) {
 }
 
 function buildPhoto(file, caption, tone) {
-  const alt = caption && caption.headline ? escapeHtml(caption.headline) : '';
-  let captionHtml = '';
+  const photo = el('div', 'photo');
+  const inner = el('div', 'photo-inner');
+  inner.appendChild(buildImg('images', file, caption && caption.headline));
+
   if (caption && (caption.headline || caption.location)) {
-    const headline = caption.headline
-      ? `<span class="headline">${escapeHtml(caption.headline)}</span>`
-      : '';
-    const location = caption.location
-      ? `<span class="location">${escapeHtml(caption.location)}</span>`
-      : '';
-    const toneClass = wantsDarkText(caption, tone) ? ' dark-text' : '';
-    captionHtml = `<div class="photo-caption${toneClass}">${headline}${location}</div>`;
+    const box = el('div', 'photo-caption');
+    if (wantsDarkText(caption, tone)) box.classList.add('dark-text');
+    if (caption.headline) {
+      const headline = el('span', 'headline');
+      headline.textContent = caption.headline;
+      box.appendChild(headline);
+    }
+    if (caption.location) {
+      const location = el('span', 'location');
+      location.textContent = caption.location;
+      box.appendChild(location);
+    }
+    inner.appendChild(box);
   }
-  return `<div class="photo"><div class="photo-inner"><img src="images/${file}" loading="lazy" alt="${alt}">${captionHtml}</div></div>`;
+
+  photo.appendChild(inner);
+  return photo;
 }
 
 async function initCarousel() {
@@ -49,10 +65,8 @@ async function initCarousel() {
     files = [];
   }
 
-  if (!Array.isArray(files) || files.length === 0) {
-    template.innerHTML = '<p class="empty-state">No photos yet — drop images into <code>app/images/</code> and rebuild.</p>';
-    return;
-  }
+  // No photos: leave the carousel empty rather than show a message.
+  if (!Array.isArray(files) || files.length === 0) return;
 
   // Optional, hand-maintained: images/captions.json —
   // { "file.jpg": { "headline": "...", "location": "...", "text": "dark" } }
@@ -74,7 +88,7 @@ async function initCarousel() {
     tones = {};
   }
 
-  template.innerHTML = files.map((f) => buildPhoto(f, captions[f], tones[f])).join('');
+  template.replaceChildren(...files.map((f) => buildPhoto(f, captions[f], tones[f])));
 
   const before = template.cloneNode(true);
   const after = template.cloneNode(true);
@@ -141,9 +155,13 @@ async function initArchive() {
     return;
   }
 
-  grid.innerHTML = files
-    .map((f) => `<div class="archive-photo"><img src="archive/${f}" loading="lazy" alt=""></div>`)
-    .join('');
+  grid.replaceChildren(
+    ...files.map((f) => {
+      const item = el('div', 'archive-photo');
+      item.appendChild(buildImg('archive', f, ''));
+      return item;
+    })
+  );
 }
 
 // Deter casual right-click / drag "save image" — not a real download block,
