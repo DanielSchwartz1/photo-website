@@ -11,7 +11,23 @@ function buildImg(folder, file, alt) {
   const img = el('img');
   img.src = `${folder}/${encodeURIComponent(file)}`;
   img.loading = 'lazy';
+  img.decoding = 'async'; // decode off the main thread — smoother scrolling
   img.alt = alt || '';
+  return img;
+}
+
+// Carousel photo with two sizes: the browser picks images/m/ (1200px) on
+// phones and the full 2400px on desktops. `sizes` approximates how wide a
+// (3:2 landscape) photo is drawn: ~96vw on phones; on desktop 58vh tall
+// x 1.5 x 1.35 hover zoom ≈ 120vh.
+function buildCarouselImg(file, alt) {
+  const img = buildImg('images', file, alt);
+  const name = encodeURIComponent(file);
+  img.sizes = '(max-width: 640px) 96vw, 120vh';
+  img.srcset = `images/m/${name} 1200w, images/${name} 2400w`;
+  // No phone copy (e.g. local preview without a build): drop srcset so the
+  // browser loads the full-size `src` instead of showing a broken image.
+  img.addEventListener('error', () => img.removeAttribute('srcset'), { once: true });
   return img;
 }
 
@@ -30,7 +46,7 @@ function wantsDarkText(caption, tone) {
 function buildPhoto(file, caption, tone) {
   const photo = el('div', 'photo');
   const inner = el('div', 'photo-inner');
-  inner.appendChild(buildImg('images', file, caption && caption.headline));
+  inner.appendChild(buildCarouselImg(file, caption && caption.headline));
 
   if (caption && (caption.headline || caption.location)) {
     const box = el('div', 'photo-caption');

@@ -219,7 +219,9 @@ a {
   width: fit-content;
   z-index: 1;
   transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.32s ease;
-  will-change: transform;
+  /* No `will-change` here: it gave every photo (x3 for the infinite loop)
+     its own GPU layer, which exhausts Safari's memory on iPhones. The
+     browser still promotes a photo on its own while the hover zoom runs. */
 }
 
 .photo img {
@@ -545,8 +547,11 @@ a {
 
   /* Small blobs vanish under a 90px blur on a narrow screen — make them
      relative to the larger screen side and blur less (cheaper on GPUs). */
+  /* mix-blend-mode forces extra full-screen blending passes — costly on
+     phones and invisible on the near-white background anyway. */
   .bg-decor .blob {
     filter: blur(50px);
+    mix-blend-mode: normal;
   }
 
   .blob-1 { width: 70vmax; height: 70vmax; }
